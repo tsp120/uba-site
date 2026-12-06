@@ -131,15 +131,28 @@ $('#saveFiles').onclick = async () => {
 // ---------- League ----------
 let league = null;
 async function loadLeague() {
-  league = await api('/league'); $('#wc').value = league.wildcards ?? 3;
+  league = await api('/league'); $('#wc').value = league.wildcards ?? 3; if (league.logo) { $('#lgPrev').src = '/logos/' + league.logo; $('#lgPrev').hidden = false; }
   $('#teamRows').innerHTML = league.teams.map((t, i) => `<tr><td><b>${esc(t.abbr)}</b></td>${['city', 'nickname', 'owner', 'manager'].map((k) => `<td><input data-i="${i}" data-k="${k}" value="${esc(t[k])}" /></td>`).join('')}
     <td class="small"><label class="btn" style="padding:.15rem .5rem">${t.logo ? 'Replace' : 'Upload'}<input type="file" accept="image/*" data-logo="${esc(t.abbr)}" hidden></label></td></tr>`).join('');
 }
-$('#teamRows').onchange = async (e) => {
-  const ab = e.target.dataset.logo; if (!ab) return;
-  const fd = new FormData(); fd.append('team', ab); fd.append('file', e.target.files[0]);
-  try { const r = await api('/logo', { method: 'POST', body: fd }); $('#lMsg').innerHTML = `<span class="ok">Logo saved for ${esc(ab)}.</span>${live(r.commit)}`; } catch (err) { $('#lMsg').innerHTML = `<span class="bad">${esc(err.message)}</span>`; }
-};
+// Logos are shrunk in the browser (long side 900px, PNG keeps transparency) so big AI images upload quickly.
+async function shrinkLogo(file) {
+  if (file.type === 'image/gif' || file.type === 'image/svg+xml') return file;
+  const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('That file could not be read as a picture')); i.src = URL.createObjectURL(file); });
+  const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+  if (k === 1 && file.size < 1024 * 1024) return file;
+  const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const type = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+  return await new Promise((ok) => c.toBlob((b) => ok(new File([b], 'logo.' + (type === 'image/png' ? 'png' : 'jpg'), { type })), type, 0.9));
+}
+async function sendLogo(ab, file, label) {
+  $('#lMsg').textContent = 'Uploading…';
+  try { const fd = new FormData(); fd.append('team', ab); fd.append('file', await shrinkLogo(file)); const r = await api('/logo', { method: 'POST', body: fd }); $('#lMsg').innerHTML = `<span class="ok">${esc(label)} saved.</span>${live(r.commit)}`; return r; }
+  catch (err) { $('#lMsg').innerHTML = `<span class="bad">${esc(err.message)}</span>`; }
+}
+$('#teamRows').onchange = (e) => { const ab = e.target.dataset.logo; if (ab && e.target.files[0]) sendLogo(ab, e.target.files[0], `Logo for ${ab}`); };
+$('#lgFile').onchange = async () => { const f = $('#lgFile').files[0]; if (!f) return; const r = await sendLogo('LEAGUE', f, 'League logo'); if (r) { $('#lgPrev').src = URL.createObjectURL(f); $('#lgPrev').hidden = false; } };
 $('#saveLeague').onclick = async () => {
   document.querySelectorAll('#teamRows [data-k]').forEach((el) => { league.teams[el.dataset.i][el.dataset.k] = el.value; });
   try { const r = await api('/league', { method: 'POST', json: { teams: league.teams, wildcards: +$('#wc').value } }); $('#lMsg').innerHTML = `<span class="ok">Saved.</span>${live(r.commit)}`; } catch (err) { $('#lMsg').innerHTML = `<span class="bad">${esc(err.message)}</span>`; }

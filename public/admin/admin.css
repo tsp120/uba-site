@@ -15,3 +15,5 @@ td input,td select{padding:.3rem .4rem}.ok{color:var(--ok)}.bad,.err{color:var(-
 .banner{background:#FDECEA;border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:.8rem 1rem;margin:0 0 1rem;font-weight:600}
 .nprev{display:flex;gap:1rem;align-items:center;margin:.4rem 0 .8rem}
 .nprev img{max-width:220px;max-height:150px;border-radius:8px;object-fit:cover;border:1px solid #DCDFEA}
+.leaguelogo{display:flex;gap:1rem;align-items:center;background:#F5F6FA;border-radius:12px;padding:.8rem 1rem;margin:0 0 1rem}
+.leaguelogo img{max-height:90px;max-width:160px;object-fit:contain}

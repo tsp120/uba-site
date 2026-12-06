@@ -274,3 +274,21 @@ tr.nomlb td{background:#FAFAFD}
 }
 @media (max-width:900px){.gc-mid{flex-wrap:wrap;row-gap:.5rem}.gc-inning{flex-basis:100%;text-align:center;white-space:normal}}
 @media (max-width:900px){.gc-mid{flex-direction:column;gap:.35rem}.gc-outs{order:3}}
+/* postseason */
+.champ{display:flex;gap:1.6rem;align-items:center;background:var(--navy);color:#fff;border-radius:18px;padding:1.4rem 1.8rem;position:relative;overflow:hidden;margin-bottom:2.4rem}
+.champ::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;background:var(--stripe)}
+.champ img{width:110px;height:110px;object-fit:contain;background:#fff;border-radius:50%;padding:8px;flex:none}
+.champ .when{color:var(--gold);font-weight:500;margin:0 0 .2rem}.champ h2{color:#fff;font-size:clamp(1.8rem,4vw,2.6rem);margin:0 0 .3rem}.champ p{margin:0;color:#D9DCEA}
+.series-grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.series{background:var(--paper);border-radius:14px;padding:.8rem 1rem;box-shadow:0 1px 0 var(--rule)}
+.series .conf{margin:0 0 .3rem;color:var(--slate);font-size:.82rem}
+.series table{font-size:1rem}.series td{border:0;padding:.3rem .2rem}.series tbody tr:hover{background:none}
+.series .w{font-family:var(--slab);font-size:1.3rem;width:2.5ch}.series tr.won td{font-weight:700}.series tr.lose td{color:var(--slate)}
+.series .st{margin:.3rem 0 0;font-size:.9rem;color:var(--slate)}
+.sgames{list-style:none;margin:.6rem 0 0;padding:.5rem 0 0;border-top:1px solid var(--rule-soft);font-size:.88rem}
+.sgames li{display:grid;grid-template-columns:4.2em 1fr auto;gap:.5rem;padding:.15rem 0}.sgames .d{color:var(--slate)}.sgames .lk a{margin-left:.4rem}
+.datebar .tag{background:var(--orange);color:#fff;font-weight:500;border-radius:99px;padding:.15rem .7rem;font-size:.85rem}
+@media (max-width:760px){.champ{flex-direction:column;align-items:flex-start;padding:1.2rem}.champ img{width:80px;height:80px}}
+.brand-img{height:58px;width:auto;max-width:110px;object-fit:contain;flex:none}
+.foot-logo{width:150px;height:auto;object-fit:contain}
+@media (max-width:760px){.brand-img{height:46px}}

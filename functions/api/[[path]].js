@@ -138,10 +138,20 @@ export async function onRequest({ request, env, params }) {
     }
     if (path === '/logo' && method === 'POST') {
       const form = await request.formData(); const ab = String(form.get('team') || ''); const f = form.get('file');
-      const cur = await readJson(env, 'data/league.json', { teams: [] }); const t = cur.teams.find((x) => x.abbr === ab);
-      const ext = (f?.name || '').toLowerCase().match(/\.(png|jpe?g|gif|webp)$/)?.[1];
-      if (!t || !ext || f.size > 2 * 1024 * 1024) return json({ error: 'Pick a team and a PNG/JPG/GIF/WebP under 2 MB' }, 400);
-      const name = `${ab}.${ext}`; const files = [{ path: `data/logos/${name}`, bytes: new Uint8Array(await f.arrayBuffer()) }];
+      const cur = await readJson(env, 'data/league.json', { teams: [] });
+      const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' }[f?.type] || (f?.name || '').toLowerCase().match(/\.(png|jpe?g|gif|webp)$/)?.[1];
+      if (!ext || !f.size || f.size > 4 * 1024 * 1024) return json({ error: 'Pick a PNG, JPG, GIF or WebP under 4 MB' }, 400);
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      if (ab === 'LEAGUE') {
+        // The league's own logo: shown in the site header and footer. A new file name each time so nobody sees a cached old one.
+        const name = `LEAGUE-${Date.now().toString(36)}.${ext}`; const files = [{ path: `data/logos/${name}`, bytes }];
+        if (cur.logo && cur.logo !== name) files.push({ path: `data/logos/${cur.logo}`, delete: true });
+        cur.logo = name; files.push({ path: 'data/league.json', text: JSON.stringify(cur, null, 2) });
+        return json({ ok: true, logo: name, commit: await commit(env, files, 'Commish: new league logo') });
+      }
+      const t = cur.teams.find((x) => x.abbr === ab);
+      if (!t) return json({ error: 'Pick a team' }, 400);
+      const name = `${ab}.${ext}`; const files = [{ path: `data/logos/${name}`, bytes }];
       if (t.logo && t.logo !== name) files.push({ path: `data/logos/${t.logo}`, delete: true });
       t.logo = name; files.push({ path: 'data/league.json', text: JSON.stringify(cur, null, 2) });
       return json({ ok: true, commit: await commit(env, files, `Commish: new logo for ${ab}`) });

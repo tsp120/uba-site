@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import { postseason, team } from '../lib/strat.mjs';
+import { fmtDate, paperUrl } from '../lib/fmt.mjs';
+import { watchDays } from '../lib/watch.mjs';
+const P = postseason();
+const watchable = new Set(watchDays().flatMap((d) => d.games.map((g) => `${d.date}/${g.id}`)));
+const rounds = P ? [4, 3, 2, 1].map((r) => P.series.filter((s) => s.round === r)).filter((l) => l.length) : [];
+const name = (ab) => team(ab) ? team(ab).city : ab;
+const status = (s) => s.complete ? `${name(s.winner)} won ${Math.max(s.wa, s.wb)}-${Math.min(s.wa, s.wb)}` : s.wa === s.wb ? `Series tied ${s.wa}-${s.wb}` : `${name(s.wa > s.wb ? s.a : s.b)} leads ${Math.max(s.wa, s.wb)}-${Math.min(s.wa, s.wb)}`;
+const champ = P?.champion ? team(P.champion) : null;
+const runnerUp = P?.final ? (P.final.winner === P.final.a ? P.final.b : P.final.a) : null;
+---
+<Base title="Postseason" active="postseason">
+  <h1>{P ? P.season : ''} Postseason</h1>
+  {!P && <p>No playoff games have been published yet. They appear here as soon as the commissioner uploads a playoff day's Daily Report.</p>}
+  {champ && (
+  <section class="champ">
+    {champ.logo && <img src={champ.logo} alt="" />}
+    <div>
+      <p class="when">{P.season} UBA Champions</p>
+      <h2>{champ.city} {champ.nickname}</h2>
+      <p>Beat {team(runnerUp)?.city} {team(runnerUp)?.nickname} {Math.max(P.final.wa, P.final.wb)} games to {Math.min(P.final.wa, P.final.wb)} in the {P.final.name}.</p>
+    </div>
+  </section>)}
+  {rounds.map((list) => (
+  <section>
+    <h2 class="major">{list[0].name}</h2>
+    <div class="series-grid">{list.map((s) => (
+      <article class="series">
+        {s.conf && <p class="conf">{s.conf}</p>}
+        <table>
+          <tbody>{[[s.a, s.wa], [s.b, s.wb]].map(([ab, w]) => (
+            <tr class={s.winner && s.winner !== ab ? 'lose' : s.winner === ab ? 'won' : ''}>
+              <td>{team(ab)?.logo && <img class="logo-sm" src={team(ab).logo} alt="" loading="lazy" />}<a href={`/teams/${ab.toLowerCase()}/`}>{team(ab) ? `${team(ab).city} ${team(ab).nickname}` : ab}</a></td>
+              <td class="num w">{w}</td>
+            </tr>))}</tbody>
+        </table>
+        <p class="st">{status(s)}</p>
+        {s.games.length > 0 && (
+        <ul class="sgames">{s.games.map((g) => (
+          <li><span class="d">{fmtDate(g.date, { month: 'short', day: 'numeric' })}</span><span class="h">{g.headline}</span>
+            <span class="lk"><a href={`${paperUrl(g.date)}#${g.id}`}>Story</a> <a href={`${paperUrl(g.date)}#box-${g.id}`}>Box</a>{watchable.has(`${g.date}/${g.id}`) && <> <a href={`/watch/${g.date}/${g.id}/`}>Watch</a></>}</span></li>))}</ul>)}
+      </article>))}
+    </div>
+  </section>))}
+  {P && <p class="muted small">Series results come from the commissioner's Strat-O-Matic playoff reports. Game-by-game links appear for each playoff day he uploads.</p>}
+</Base>

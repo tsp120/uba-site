@@ -48,7 +48,7 @@ export const league = memo(() => {
       }),
     })),
   }));
-  return { name: leagueFile().name, established: leagueFile().established, season: +season, conferences, teams };
+  return { name: leagueFile().name, established: leagueFile().established, logo: leagueFile().logo ? `/logos/${leagueFile().logo}` : null, season: +season, conferences, teams };
 });
 export const team = (ab) => league().teams[ab];
 export const teamList = () => Object.values(league().teams).sort((a, b) => a.city.localeCompare(b.city));
@@ -326,3 +326,71 @@ export const posts = memo(() => {
     return { slug: f.replace(/\.md$/, ''), title: meta.title || f, date: meta.date || '', image: /^https:\/\/[^\s"]+$|^\/media\/news\/[\w.-]+$/.test(meta.image || '') ? meta.image : null, body: (m ? m[2] : src).trim(), excerpt: (m ? m[2] : src).replace(/^\s*[-*+]\s+/gm, '').replace(/[#*_>\x60\[\]]|\(https?:[^)]*\)/g, '').replace(/\s+/g, ' ').trim().slice(0, 240).replace(/\s+\S*$/, '') };
   }).sort((a, b) => b.date.localeCompare(a.date) || b.slug.localeCompare(a.slug));
 });
+
+// ---------- Postseason ----------
+// Playoff days come through the same upload as the regular season: Strat's Daily Report for the playoff league
+// (its headings say "UBA Playoff"). Each report ends with a "wins across, losses down" table covering every
+// playoff game so far, which is enough to rebuild every series even if only the latest day was uploaded.
+export const isPostseason = memo2((date) => { const p = newspaper(date); return !!p && p.blocks.some((b) => ['recap', 'title', 'standings'].includes(b.kind) && /playoff/i.test(b.text.split('\n')[0])); });
+function memo2(fn) { const c = new Map(); return (k) => { if (!c.has(k)) c.set(k, fn(k)); return c.get(k); }; }
+export const postseasonDates = memo(() => newspaperDates().filter((d) => +d.slice(0, 4) === league().season && isPostseason(d)));
+
+// "Wins across, losses down" table: wins[A][B] = games A won against B.
+function playoffWins(date) {
+  const p = newspaper(date); if (!p) return null;
+  for (const b of p.blocks) {
+    const lines = b.text.split('\n').map((l) => l.replace(/\r/g, ''));
+    const i = lines.findIndex((l) => /WINS ARE ACROSS/i.test(l)); if (i < 0) continue;
+    const hi = lines.findIndex((l, k) => k > i && /^TEAM\s/.test(l)); if (hi < 0) continue;
+    const cols = lines[hi].trim().split(/\s+/).slice(1).filter((c) => c !== 'TOT');
+    const wins = {};
+    for (const l of lines.slice(hi + 1)) {
+      const t = l.trim().split(/\s+/); if (!t[0] || !cols.includes(t[0])) break;
+      const vals = t.slice(1, 1 + cols.length);
+      wins[t[0]] = Object.fromEntries(cols.map((c, k) => [c, vals[k] === '-' ? 0 : +vals[k] || 0]));
+    }
+    return wins;
+  }
+  return null;
+}
+const ROUNDS = ['Wild Card Series', 'Division Series', 'Conference Series', 'UBA Championship Series'];
+export const postseason = memo(() => {
+  const dates = postseasonDates(); if (!dates.length) return null;
+  const last = dates.at(-1); const wins = playoffWins(last) || {};
+  // every playoff game we have a story for, oldest first
+  const games = dates.flatMap((d) => newspaper(d).stories.filter((s) => s.away && s.home).map((s) => ({ date: d, id: s.id, away: s.away, home: s.home, as: s.awayScore, hs: s.homeScore, headline: storyHeadline(s) })));
+  const T = league().teams; const known = (ab) => !!T[ab];
+  const series = []; const seenPair = new Set();
+  for (const a of Object.keys(wins)) for (const b of Object.keys(wins[a])) {
+    const key = [a, b].sort().join('-'); if (a === b || seenPair.has(key)) continue;
+    const wa = wins[a][b] || 0, wb = wins[b]?.[a] || 0; if (!wa && !wb) continue; seenPair.add(key);
+    series.push({ key, a, b, wa, wb, games: games.filter((g) => [g.away, g.home].sort().join('-') === key) });
+  }
+  // A series is decided once a team reaches 2 (best of 3), 3 (best of 5) or 4 (best of 7) wins and the other has fewer.
+  const clinch = (s) => Math.max(s.wa, s.wb);
+  const done = (s, all) => { const hi = clinch(s), lo = Math.min(s.wa, s.wb); if (hi === 4) return true;
+    // a 2- or 3-win leader is finished if that team has since played someone else
+    const lead = s.wa > s.wb ? s.a : s.b; return hi > lo && all.some((o) => o !== s && (o.a === lead || o.b === lead) && roundGuess(o) > roundGuess(s)); };
+  const roundGuess = (s) => (clinch(s) <= 2 ? 1 : clinch(s) === 3 ? 2 : 3);
+  for (const s of series) { s.complete = done(s, series); s.winner = s.complete ? (s.wa > s.wb ? s.a : s.b) : null; }
+  const wonSeries = (ab) => series.filter((s) => s.winner === ab);
+  for (const s of series) {
+    if (s.complete) {
+      s.round = roundGuess(s);
+      // the final: both teams also won a best-of-seven along the way
+      if (s.round === 3 && [s.a, s.b].every((t) => wonSeries(t).some((o) => o !== s && clinch(o) === 4))) s.round = 4;
+    } else s.round = 1 + Math.max(...[s.a, s.b].map((t) => wonSeries(t).length));
+  }
+  for (const s of series) { s.name = ROUNDS[Math.min(s.round, 4) - 1]; s.conf = s.round < 4 && known(s.a) ? T[s.a].confName : null;
+    s.lastDate = s.games.at(-1)?.date || null; s.status = s.complete ? `${s.winner} wins ${Math.max(s.wa, s.wb)}-${Math.min(s.wa, s.wb)}` : s.wa === s.wb ? `Tied ${s.wa}-${s.wb}` : `${s.wa > s.wb ? s.a : s.b} leads ${Math.max(s.wa, s.wb)}-${Math.min(s.wa, s.wb)}`; }
+  const final = series.find((s) => s.round === 4);
+  return { season: league().season, dates, last, games, series: series.sort((x, y) => x.round - y.round || (x.conf || '').localeCompare(y.conf || '')), champion: final?.complete ? final.winner : null, final };
+});
+// Series record going into a playoff game (for Watch): wins in the series before that day's game.
+export function seriesRecordBefore(date, away, home) {
+  const w = playoffWins(date); if (!w) return null;
+  const p = newspaper(date); const today = p.stories.filter((s) => [s.away, s.home].sort().join() === [away, home].sort().join());
+  let wa = w[away]?.[home] || 0, wh = w[home]?.[away] || 0;
+  for (const s of today) { if (s.awayScore == null) continue; const awayWon = s.awayScore > s.homeScore; if ((s.away === away) === awayWon) wa--; else wh--; }
+  return { away: Math.max(0, wa), home: Math.max(0, wh) };
+}

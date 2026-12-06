@@ -50,7 +50,10 @@ console.log('_redirects written');
   for (const date of dates) {
     const list = gamecastsFor(date); fs.mkdirSync(path.join(dir, date), { recursive: true });
     for (const g of list) { fs.writeFileSync(path.join(dir, date, `${g.id}.json`), JSON.stringify(g)); n++; if (g.exact) exact++; }
-    index.push({ date, games: list.map((g) => ({ id: g.id, away: g.away.abbr, home: g.home.abbr, awayRec: recordBefore(g.away.abbr, date), homeRec: recordBefore(g.home.abbr, date), innings: g.innings })) });
+    // Playoff games show the series score going in instead of the season record.
+    const post = S.isPostseason(date);
+    const rec = (g) => { if (!post) return [recordBefore(g.away.abbr, date), recordBefore(g.home.abbr, date)]; const r = S.seriesRecordBefore(date, g.away.abbr, g.home.abbr); return r ? [`${r.away}-${r.home} in series`, `${r.home}-${r.away} in series`] : ['', '']; };
+    index.push({ date, postseason: post, games: list.map((g) => { const [ar, hr] = rec(g); return { id: g.id, away: g.away.abbr, home: g.home.abbr, awayRec: ar, homeRec: hr, innings: g.innings }; }) });
   }
   fs.writeFileSync(path.join(pub, 'data', 'watch.json'), JSON.stringify(index.reverse()));
   console.log(`gamecasts: ${n} games over ${dates.length} days (${exact} exact) in ${Math.round((Date.now() - t0) / 1000)}s`);

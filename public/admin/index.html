@@ -54,7 +54,8 @@
 
     <div data-pane="league" hidden>
       <h2>Teams &amp; managers</h2>
-      <p class="muted">Records, divisions and stats come from Strat. Here you only set names, owners and managers, and team logos.</p>
+      <p class="muted">Records, divisions and stats come from Strat. Here you only set names, owners and managers, and the logos.</p>
+      <div class="leaguelogo"><img id="lgPrev" alt="" hidden /><div><b>League logo</b><br /><span class="muted small">Shown in the site's header and footer. A PNG with a transparent background looks best.</span><br /><label class="btn" style="margin-top:.4rem">Upload league logo<input type="file" accept="image/*" id="lgFile" hidden /></label></div></div>
       <table><thead><tr><th></th><th>City</th><th>Nickname</th><th>Owner</th><th>Manager</th><th>Logo</th></tr></thead><tbody id="teamRows"></tbody></table>
       <p><label>Wild-card spots per conference <input type="number" id="wc" min="0" max="6" style="width:4rem" /></label></p>
       <p><button class="btn fill" id="saveLeague">Save changes</button> <span id="lMsg"></span></p>

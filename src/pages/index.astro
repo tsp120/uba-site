@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import TeamLink from '../components/TeamLink.astro';
 import Score from '../components/Score.astro';
 import Logo from '../components/Logo.astro';
-import { newspaper, newspaperDates, storyHeadline, posts, standings, teamList, team, schedule, lastPlayedDate } from '../lib/strat.mjs';
+import { newspaper, newspaperDates, storyHeadline, posts, standings, teamList, team, schedule, lastPlayedDate, postseason, isPostseason } from '../lib/strat.mjs';
 import { fmtDate, paperUrl, gbStr } from '../lib/fmt.mjs';
 const dates = newspaperDates().slice(-3).reverse();
 const stories = dates.flatMap((d) => newspaper(d).stories.map((s) => ({ ...s, href: `${paperUrl(d)}#${s.id}`, title: storyHeadline(s) })));
@@ -11,8 +11,22 @@ const featured = stories[0];
 const rest = stories.slice(1, 11);
 const news = posts().slice(0, 5);
 const C = standings();
-const last = lastPlayedDate();
-const finals = schedule().games.filter((g) => g.date === last && g.played);
+let last = lastPlayedDate();
+let finals = schedule().games.filter((g) => g.date === last && g.played);
+// During and after the playoffs, the latest playoff day's games come from its Daily Report instead of the season schedule.
+const P = postseason();
+const latestPaper = newspaperDates().at(-1);
+if (P && latestPaper && latestPaper > (last || '') && isPostseason(latestPaper)) {
+  last = latestPaper;
+  finals = newspaper(latestPaper).stories.filter((st) => st.away && st.home).map((st) => {
+    const ls = st.linescore.split('\n').map((l) => l.match(/\.+\s+((?:[\dXx]+\s+)+)-\s+(\d+)\s+(\d+)\s+(\d+)\s*$/)).filter(Boolean);
+    const dec = (k) => (st.decision.match(new RegExp(k + ':([^ ]+)')) || [])[1] || '';
+    return { date: latestPaper, away: st.away, home: st.home, played: true, as: +(ls[0]?.[2] ?? st.awayScore), hs: +(ls[1]?.[2] ?? st.homeScore), ah: ls[0]?.[3] ?? '', hh: ls[1]?.[3] ?? '', ae: ls[0]?.[4] ?? '', he: ls[1]?.[4] ?? '', inn: ls[0] ? ls[0][1].trim().split(/\s+/).length : 9, win: dec('Win'), loss: dec('Loss') };
+  });
+}
+const champ = P?.champion ? team(P.champion) : null;
+const liveRound = P && !P.champion ? Math.max(...P.series.map((x) => x.round)) : null;
+const liveSeries = liveRound ? P.series.filter((x) => x.round === liveRound) : [];
 // Inning-by-inning line from the Strat story ("Jacks........... 4 3 0  0 0 3  0 1 0  - 11 14  0").
 const lines = featured ? featured.linescore.split('\n').map((l) => l.match(/^\S.*?\.+\s+((?:[\dXx]+\s+)+)-\s+(\d+)\s+(\d+)\s+(\d+)\s*$/)).filter(Boolean).slice(0, 2).map((m) => ({ inn: m[1].trim().split(/\s+/), r: +m[2], h: m[3], e: m[4] })) : [];
 const innings = Math.max(0, ...lines.map((l) => l.inn.length));
@@ -68,6 +82,13 @@ const decision = featured?.decision.replace(/Win:/, 'W: ').replace(/Loss:/, ', L
         {decision && <p class="dec">{decision}</p>}
       </div>
     </div>)}
+  </section>)}
+
+  {P && (
+  <section>
+    <h2 class="major">{P.season} Postseason<small><a href="/postseason/">All series</a></small></h2>
+    {champ ? <p class="notice"><strong>{champ.city} {champ.nickname}</strong> are the {P.season} UBA champions, winning the {P.final.name} {Math.max(P.final.wa, P.final.wb)}-{Math.min(P.final.wa, P.final.wb)}.</p>
+      : <div class="notice">{liveSeries.map((x) => <p style="margin:.2rem 0"><strong>{liveSeries[0].name}:</strong> {team(x.a)?.city} {x.wa}, {team(x.b)?.city} {x.wb}</p>)}</div>}
   </section>)}
 
   <section>

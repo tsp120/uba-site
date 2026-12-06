@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { newspaper, newspaperDates, storyHeadline } from '../../lib/strat.mjs';
+import { newspaper, newspaperDates, storyHeadline, isPostseason } from '../../lib/strat.mjs';
 import { fmtDate } from '../../lib/fmt.mjs';
 export function getStaticPaths() { return newspaperDates().map((date) => ({ params: { date } })); }
 const { date } = Astro.params;
@@ -12,6 +12,7 @@ const report = P.blocks.filter((b) => ['recap', 'standings', 'other'].includes(b
 <Base title={`Daily News, ${fmtDate(date)}`} active="newspaper">
   <div class="datebar">
     <span class="d">{fmtDate(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
+    {isPostseason(date) && <a class="tag" href="/postseason/">Postseason</a>}
     {i > 0 && <a class="btn sm" href={`/newspaper/${all[i - 1]}/`}>Previous day</a>}
     {i < all.length - 1 && <a class="btn sm" href={`/newspaper/${all[i + 1]}/`}>Next day</a>}
     <input type="date" id="pick" value={date} min={all[0]} max={all.at(-1)} aria-label="Go to date" />

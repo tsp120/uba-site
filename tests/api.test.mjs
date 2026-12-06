@@ -106,6 +106,18 @@ await call('/league', { method: 'POST', json: lg });
 const saved = JSON.parse(repo.files.get('data/league.json')); assert.equal(saved.teams[0].owner, 'Sean Foisy', 'abbr mismatch ignored'); assert.notEqual(saved.teams[1].legacyId, 999);
 lg.teams[0].abbr = 'BUF'; await call('/league', { method: 'POST', json: lg }); assert.equal(JSON.parse(repo.files.get('data/league.json')).teams[0].owner, 'New Owner');
 
+// League logo: saved under a fresh name, recorded in league.json, the old one removed on replace
+{
+  const up = async (bytes) => { const fd = new FormData(); fd.append('team', 'LEAGUE'); fd.append('file', new Blob([new Uint8Array(bytes)], { type: 'image/png' }), 'logo.png'); return call('/logo', { method: 'POST', form: fd }); };
+  const r1 = await up([0x89, 0x50, 0x4e, 0x47, 1]); assert.equal(r1.status, 200, JSON.stringify(r1.json));
+  assert.equal(JSON.parse(repo.files.get('data/league.json')).logo, r1.json.logo); assert.ok(repo.files.has('data/logos/' + r1.json.logo));
+  await new Promise((ok) => setTimeout(ok, 5));
+  const r2 = await up([0x89, 0x50, 0x4e, 0x47, 2]); assert.notEqual(r2.json.logo, r1.json.logo);
+  assert.ok(!repo.files.has('data/logos/' + r1.json.logo), 'old league logo removed'); assert.equal(JSON.parse(repo.files.get('data/league.json')).logo, r2.json.logo);
+  const bad = new FormData(); bad.append('team', 'LEAGUE'); bad.append('file', new Blob(['x'], { type: 'text/plain' }), 'x.txt');
+  assert.equal((await call('/logo', { method: 'POST', form: bad })).status, 400, 'non-image refused');
+}
+
 // Logout
 assert.match((await call('/logout', { method: 'POST' })).setCookie, /Max-Age=0/);
 globalThis.fetch = real;
