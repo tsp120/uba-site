@@ -119,7 +119,9 @@ export async function onRequest({ request, env, params }) {
         image = `/media/news/${imgName}`;
       }
       const old = imgOf(prev); if (old && image !== `/media/news/${old}`) files.push({ path: `data/newsimg/${old}`, delete: true });
-      const md = `---\ntitle: "${title.replace(/"/g, "'")}"\ndate: ${date}\n${image ? `image: ${image}\n` : ''}---\n${body.trim()}\n`;
+      // When it was first published, so several stories on one date show newest first; edits keep their place.
+      const posted = (prev.match(/^posted:\s*(\S+)\s*$/m) || [])[1] || new Date().toISOString();
+      const md = `---\ntitle: "${title.replace(/"/g, "'")}"\ndate: ${date}\nposted: ${posted}\n${image ? `image: ${image}\n` : ''}---\n${body.trim()}\n`;
       files.unshift({ path: `data/news/${name}`, text: md });
       const c = await commit(env, files, `Commish: news "${title}"`);
       return json({ ok: true, file: name, image, commit: c });

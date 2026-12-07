@@ -20,7 +20,24 @@ export function route(name, league) {
   if (/^real(batters|pitchers)\.csv$/i.test(n)) return { dest: `data/realstats/${n.toLowerCase()}`, kind: 'realstats', label: 'Real MLB stats' };
   if ((m = n.match(/^cap(\d+)\.xlsx$/i))) { const t = byLegacy(m[1]); return t ? { dest: `data/rosters/${t.abbr}.xlsx`, kind: 'roster', label: `Roster: ${t.city} ${t.nickname}` } : { error: `No team has id ${m[1]}` }; }
   if ((m = n.match(/^([A-Z]{2,4})\.xlsx$/)) && league?.teams?.some((t) => t.abbr === m[1])) return { dest: `data/rosters/${m[1]}.xlsx`, kind: 'roster', label: `Roster: ${m[1]}` };
+  if ((m = /\.xlsx$/i.test(n) && rosterByName(n, league))) return m.error ? m : { dest: `data/rosters/${m.abbr}.xlsx`, kind: 'roster', label: `Roster: ${m.city} ${m.nickname}` };
   if (WEB_BUILDER_EXTRAS.test(n) && !DOC.test(n)) return { skip: true, kind: 'ignored', label: 'Web Builder extra (not needed)' };
   if (DOC.test(n) && !/\.(csv|txt)$/i.test(n)) return { dest: `data/files/${safeName(n)}`, kind: 'download', label: 'Downloadable file', needsTitle: true };
   return { error: 'This file type is not accepted' };
+}
+
+// A cap spreadsheet saved under a descriptive name ("Vancouver_Roster_Cap_2027.xlsx", "VAN cap.xlsx"):
+// the name must say "cap" or "roster" and name exactly one team by city, nickname or abbreviation.
+const words = (s) => ` ${String(s).toLowerCase().replace(/\.xlsx$/, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
+export function rosterByName(name, league) {
+  const w = words(name);
+  if (!/ (cap|caps|roster|rosters) /.test(w)) return null;
+  const teams = league?.teams || [];
+  const has = (x) => x && w.includes(words(x));
+  // City and nickname first: "San Diego" must not also match the SAN abbreviation.
+  let hits = teams.filter((t) => has(t.city) || has(t.nickname));
+  if (!hits.length) hits = teams.filter((t) => has(t.abbr));
+  if (hits.length === 1) return hits[0];
+  if (hits.length > 1) return { error: `This looks like a roster, but the name matches more than one team (${hits.map((t) => t.abbr).join(', ')}). Rename it to the team's abbreviation, for example ${hits[0].abbr}.xlsx` };
+  return null;
 }

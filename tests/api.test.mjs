@@ -48,6 +48,9 @@ assert.equal(by['leaguedata.js'].dest, 'data/webbuilder/leaguedata.js');
 assert.equal(by['20260928DAY.htm'].dest, 'data/newspapers/20260928DAY.htm');
 assert.ok(by['20260928BAT.htm'].skip); assert.ok(by['stats.css'].skip); assert.ok(by['index.html'].skip);
 assert.equal(by['cap12.xlsx'].dest, 'data/rosters/ATL.xlsx');
+{ const r = (await call('/plan', { method: 'POST', json: { names: ['Vancouver_Roster_Cap_2027.xlsx', 'San Diego cap.xlsx', 'Draft Order 2027.xlsx'] } })).json.plan;
+  assert.equal(r[0].dest, 'data/rosters/VAN.xlsx', 'roster named by city'); assert.equal(r[1].dest, 'data/rosters/SDG.xlsx', 'city beats the SAN abbreviation');
+  assert.ok(r[2].needsTitle, 'a non-roster spreadsheet stays a download'); }
 assert.ok(by['cap99.xlsx'].error); assert.ok(by['shell.php'].error);
 assert.equal(by['evil.php.xlsx'].dest, 'data/files/evil.php.xlsx', 'double extension stays an inert download');
 assert.ok(by['2027_Rule_Book.pdf'].needsTitle);
