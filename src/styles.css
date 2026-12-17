@@ -292,3 +292,15 @@ tr.nomlb td{background:#FAFAFD}
 .brand-img{height:58px;width:auto;max-width:110px;object-fit:contain;flex:none}
 .foot-logo{width:150px;height:auto;object-fit:contain}
 @media (max-width:760px){.brand-img{height:46px}}
+
+/* Commish's greeting on the home page, and the About page */
+.greet{position:relative;background:var(--paper);border:1px solid var(--rule);border-radius:4px;padding:1.3rem 1.6rem 1.2rem 2rem;margin-bottom:2.4rem;max-width:62rem}
+.greet::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;border-radius:4px 0 0 4px;background:linear-gradient(90deg,var(--gold) 0 33.3%,var(--orange) 33.3% 66.6%,var(--red) 66.6%)}
+.greet h2{font-family:var(--slab);font-weight:400;font-size:1.35rem;margin:0 0 .45rem}
+.greet p{margin:.35rem 0;line-height:1.6;max-width:70ch}
+.greet .greet-more{margin-top:.7rem;font-weight:500}
+.about{max-width:44rem}
+.about h1{margin-bottom:1rem}
+.about p,.about li{line-height:1.65}
+.about h2,.about h3{margin-top:1.8rem}
+@media (max-width:640px){.greet{padding:1rem 1rem 1rem 1.4rem}}

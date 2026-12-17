@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro';
+import { greeting, league } from '../lib/strat.mjs';
+import { md } from '../lib/md.mjs';
+const G = greeting(); const L = league();
+---
+<Base title="About the UBA" active="">
+  <article class="about">
+    <h1>About the UBA</h1>
+    {G ? <div set:html={md(G)} /> : <p>The {L.name} is a 30-team Strat-O-Matic league, playing every season since {L.established}.</p>}
+  </article>
+</Base>

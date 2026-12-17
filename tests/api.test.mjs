@@ -51,6 +51,9 @@ assert.equal(by['cap12.xlsx'].dest, 'data/rosters/ATL.xlsx');
 { const r = (await call('/plan', { method: 'POST', json: { names: ['Vancouver_Roster_Cap_2027.xlsx', 'San Diego cap.xlsx', 'Draft Order 2027.xlsx'] } })).json.plan;
   assert.equal(r[0].dest, 'data/rosters/VAN.xlsx', 'roster named by city'); assert.equal(r[1].dest, 'data/rosters/SDG.xlsx', 'city beats the SAN abbreviation');
   assert.ok(r[2].needsTitle, 'a non-roster spreadsheet stays a download'); }
+{ const r = (await call('/plan', { method: 'POST', json: { names: ['Atlanta_Chiefs_Printable_2027.pdf', 'Kansas_City_-_New_2027.pdf', '2027_Rule_Book.pdf'] } })).json.plan;
+  assert.equal(r[0].dest, 'data/schedules/ATL.pdf', 'printable schedule'); assert.equal(r[1].dest, 'data/schedules/KCM.pdf', 'team-only PDF name is a schedule');
+  assert.ok(r[2].needsTitle, 'rule book stays a download'); }
 assert.ok(by['cap99.xlsx'].error); assert.ok(by['shell.php'].error);
 assert.equal(by['evil.php.xlsx'].dest, 'data/files/evil.php.xlsx', 'double extension stays an inert download');
 assert.ok(by['2027_Rule_Book.pdf'].needsTitle);
@@ -121,6 +124,13 @@ lg.teams[0].abbr = 'BUF'; await call('/league', { method: 'POST', json: lg }); a
   assert.equal((await call('/logo', { method: 'POST', form: bad })).status, 400, 'non-image refused');
 }
 
+{
+// Greeting
+assert.equal((await call('/greeting')).json.text, '');
+await call('/greeting', { method: 'POST', json: { text: 'Hello\r\n\r\nWorld' } });
+assert.equal(repo.files.get('data/greeting.md'), 'Hello\n\nWorld\n'); assert.equal((await call('/greeting')).json.text, 'Hello\n\nWorld\n');
+await call('/greeting', { method: 'POST', json: { text: '  ' } }); assert.ok(!repo.files.has('data/greeting.md'), 'empty greeting removes it');
+}
 // Logout
 assert.match((await call('/logout', { method: 'POST' })).setCookie, /Max-Age=0/);
 globalThis.fetch = real;

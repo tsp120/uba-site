@@ -15,7 +15,7 @@
   </section>
 
   <section id="app" hidden>
-    <nav class="tabs"><button data-tab="publish" class="on">Publish files</button><button data-tab="news">News</button><button data-tab="files">Files page</button><button data-tab="league">Teams &amp; managers</button></nav>
+    <nav class="tabs"><button data-tab="publish" class="on">Publish files</button><button data-tab="news">News</button><button data-tab="greeting">Greeting</button><button data-tab="files">Files page</button><button data-tab="league">Teams &amp; managers</button></nav>
 
     <div data-pane="publish">
       <h2>Publish files</h2>
@@ -43,6 +43,15 @@
         <button class="btn fill">Publish story</button> <button type="button" class="btn" id="nNew">New</button> <span id="nMsg"></span>
       </form>
       <h3>Existing posts</h3><ul id="postList"></ul>
+    </div>
+
+    <div data-pane="greeting" hidden>
+      <h2>Home page greeting</h2>
+      <p class="muted">The first paragraph appears near the top of the home page under "Welcome to the UBA". If there's more, a "More about the UBA" link opens the whole thing on its own About page. Leave it empty to take the greeting off the site.</p>
+      <form id="greetForm">
+        <label>Greeting <textarea id="gText" rows="18" placeholder="Blank line = new paragraph. ## Heading, **bold**, *italic*, [link](https://…), - bullet"></textarea></label>
+        <button class="btn fill">Save greeting</button> <span id="gMsg"></span>
+      </form>
     </div>
 
     <div data-pane="files" hidden>
