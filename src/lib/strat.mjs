@@ -315,6 +315,9 @@ export const realStats = memo(() => {
   return { batters: load('realbatters.csv'), pitchers: load('realpitchers.csv') };
 });
 
+// ---------- Commish's greeting (home page welcome + About page) ----------
+export const greeting = memo(() => (exists('greeting.md') ? read('greeting.md').trim() : ''));
+
 // ---------- Files page + commish news posts ----------
 export const fileManifest = memo(() => (exists('files.json') ? JSON.parse(read('files.json')) : []));
 export const posts = memo(() => {

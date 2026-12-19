@@ -158,6 +158,13 @@ $('#saveLeague').onclick = async () => {
   try { const r = await api('/league', { method: 'POST', json: { teams: league.teams, wildcards: +$('#wc').value } }); $('#lMsg').innerHTML = `<span class="ok">Saved.</span>${live(r.commit)}`; } catch (err) { $('#lMsg').innerHTML = `<span class="bad">${esc(err.message)}</span>`; }
 };
 
+// ---------- Greeting ----------
+async function loadGreeting() { $('#gText').value = (await api('/greeting')).text; }
+$('#greetForm').onsubmit = async (e) => {
+  e.preventDefault(); $('#gMsg').textContent = 'Saving…';
+  try { const r = await api('/greeting', { method: 'POST', json: { text: $('#gText').value } }); $('#gMsg').innerHTML = `<span class="ok">Saved.</span>${live(r.commit)}`; } catch (err) { $('#gMsg').innerHTML = `<span class="err">${esc(err.message)}</span>`; }
+};
+
 function banner(msg) { let b = $('#banner'); if (!b) { b = document.createElement('div'); b.id = 'banner'; $('#app').prepend(b); } b.className = msg ? 'banner' : ''; b.textContent = msg || ''; }
 const fail = (where) => (e) => banner(`Couldn't load ${where}: ${e.message}`);
 async function loadAll() {
@@ -165,6 +172,6 @@ async function loadAll() {
   const me = await api('/me').catch(() => ({}));
   banner(me.problem ? `GitHub connection problem: ${me.problem}` : '');
   if (me.problem) return;
-  loadNews().catch(fail('news')); loadFiles().catch(fail('the Files page list')); loadLeague().catch(fail('teams'));
+  loadNews().catch(fail('news')); loadFiles().catch(fail('the Files page list')); loadLeague().catch(fail('teams')); loadGreeting().catch(fail('the greeting'));
 }
 api('/me').then(() => { show(true); loadAll(); }).catch(() => show(false));

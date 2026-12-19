@@ -128,6 +128,15 @@ export async function onRequest({ request, env, params }) {
     }
     if (path.startsWith('/news/') && method === 'GET') { const t = await readText(env, `data/news/${safeName(path.slice(6))}`); return t == null ? json({ error: 'Not found' }, 404) : json({ text: t }); }
 
+    if (path === '/greeting' && method === 'GET') return json({ text: (await readText(env, 'data/greeting.md')) || '' });
+    if (path === '/greeting' && method === 'POST') {
+      // The welcome on the home page and the About page. Saving it empty takes it off the site.
+      const b = await request.json(); const text = String(b.text || '').replace(/\r/g, '').trim().slice(0, 20000);
+      const prev = await readText(env, 'data/greeting.md');
+      if (!text && prev == null) return json({ ok: true, commit: null });
+      const c = await commit(env, [text ? { path: 'data/greeting.md', text: text + '\n' } : { path: 'data/greeting.md', delete: true }], 'Commish: update greeting');
+      return json({ ok: true, commit: c });
+    }
     if (path === '/league' && method === 'GET') return json(await readJson(env, 'data/league.json', {}));
     if (path === '/league' && method === 'POST') {
       // Owners, managers and names only. Divisions and records come from Strat's Web Builder files.

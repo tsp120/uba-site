@@ -21,23 +21,36 @@ export function route(name, league) {
   if ((m = n.match(/^cap(\d+)\.xlsx$/i))) { const t = byLegacy(m[1]); return t ? { dest: `data/rosters/${t.abbr}.xlsx`, kind: 'roster', label: `Roster: ${t.city} ${t.nickname}` } : { error: `No team has id ${m[1]}` }; }
   if ((m = n.match(/^([A-Z]{2,4})\.xlsx$/)) && league?.teams?.some((t) => t.abbr === m[1])) return { dest: `data/rosters/${m[1]}.xlsx`, kind: 'roster', label: `Roster: ${m[1]}` };
   if ((m = /\.xlsx$/i.test(n) && rosterByName(n, league))) return m.error ? m : { dest: `data/rosters/${m.abbr}.xlsx`, kind: 'roster', label: `Roster: ${m.city} ${m.nickname}` };
+  if ((m = /\.pdf$/i.test(n) && scheduleByName(n, league))) return m.error ? m : { dest: `data/schedules/${m.abbr}.pdf`, kind: 'schedule', label: `Printable schedule: ${m.city} ${m.nickname}` };
   if (WEB_BUILDER_EXTRAS.test(n) && !DOC.test(n)) return { skip: true, kind: 'ignored', label: 'Web Builder extra (not needed)' };
   if (DOC.test(n) && !/\.(csv|txt)$/i.test(n)) return { dest: `data/files/${safeName(n)}`, kind: 'download', label: 'Downloadable file', needsTitle: true };
   return { error: 'This file type is not accepted' };
 }
 
-// A cap spreadsheet saved under a descriptive name ("Vancouver_Roster_Cap_2027.xlsx", "VAN cap.xlsx"):
-// the name must say "cap" or "roster" and name exactly one team by city, nickname or abbreviation.
-const words = (s) => ` ${String(s).toLowerCase().replace(/\.xlsx$/, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
-export function rosterByName(name, league) {
-  const w = words(name);
-  if (!/ (cap|caps|roster|rosters) /.test(w)) return null;
+// Files saved under a descriptive name ("Vancouver_Roster_Cap_2027.xlsx", "Atlanta_Chiefs_Printable_2027.pdf").
+const words = (s) => ` ${String(s).toLowerCase().replace(/\.[a-z]+$/, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
+// The one team a file name names by city, nickname or abbreviation; {error} if it names several; null if none.
+function teamInName(w, league, what, ext) {
   const teams = league?.teams || [];
   const has = (x) => x && w.includes(words(x));
   // City and nickname first: "San Diego" must not also match the SAN abbreviation.
   let hits = teams.filter((t) => has(t.city) || has(t.nickname));
   if (!hits.length) hits = teams.filter((t) => has(t.abbr));
   if (hits.length === 1) return hits[0];
-  if (hits.length > 1) return { error: `This looks like a roster, but the name matches more than one team (${hits.map((t) => t.abbr).join(', ')}). Rename it to the team's abbreviation, for example ${hits[0].abbr}.xlsx` };
+  if (hits.length > 1) return { error: `This looks like a ${what}, but the name matches more than one team (${hits.map((t) => t.abbr).join(', ')}). Rename it to the team's abbreviation, for example ${hits[0].abbr}.${ext}` };
   return null;
+}
+// A roster: the name says "cap" or "roster" and names exactly one team.
+export function rosterByName(name, league) {
+  const w = words(name);
+  return / (cap|caps|roster|rosters) /.test(w) ? teamInName(w, league, 'roster', 'xlsx') : null;
+}
+// A printable schedule: a PDF that names exactly one team and either says "schedule"/"printable"
+// or says nothing else ("Atlanta_Chiefs_2027.pdf", "Kansas_City_-_New_2027.pdf").
+export function scheduleByName(name, league) {
+  const w = words(name);
+  const t = teamInName(w, league, 'printable schedule', 'pdf'); if (!t || t.error) return t;
+  if (/ (schedule|schedules|sched|printable) /.test(w)) return t;
+  const rest = [t.city, t.nickname, t.abbr].reduce((r, x) => r.replace(words(x), ' '), w).replace(/ (\d+|new|final|updated|revised|the|of) /g, ' ').replace(/ (\d+|new|final|updated|revised|the|of) /g, ' ');
+  return rest.trim() ? null : t;
 }
